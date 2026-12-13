@@ -132,8 +132,8 @@ vm-inventory-sync/
 ## Quick Start & Documentation
 
 For full step-by-step installation, token generation, and demonstration scripts, refer to:
-- **[`SETUP.md`](./SETUP.md)** — Complete deployment, Docker Compose, `.env` configuration, and CLI reference.
-- **[`DEMO.md`](./DEMO.md)** — Guided live demo script covering idempotency, drift detection, Mailpit alerts, and cleanup.
+- **[`docs/SETUP.md`](./docs/SETUP.md)** — Complete deployment, Docker Compose, `.env` configuration, and CLI reference.
+- **[`docs/DEMO.md`](./docs/DEMO.md)** — Guided live demo script covering idempotency, drift detection, Mailpit alerts, and cleanup.
 
 ### Quick Commands
 ```bash
