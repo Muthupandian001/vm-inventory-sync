@@ -175,6 +175,7 @@ npm run demo:drift
 
 ## Architecture diagram
 
+```mermaid
 flowchart LR
     subgraph Sources["1. VM Discovery Layer (Pluggable Collectors)"]
         direction TB
@@ -208,3 +209,4 @@ flowchart LR
     NB <--> RD
     ENGINE --> ALERT
     ALERT -->|"SMTP (Nodemailer)"| MP
+```
