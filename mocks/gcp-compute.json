@@ -1,0 +1,26 @@
+[
+  {
+    "id": "8849201928374611",
+    "name": "gcp-analytics-node-01",
+    "zone": "projects/demo-proj/zones/asia-south1-a",
+    "status": "RUNNING",
+    "vcpus": 8,
+    "memoryMb": 32768,
+    "diskGb": 500,
+    "os": "Debian 12",
+    "networkInterfaces": [
+      {
+        "networkIP": "10.30.0.8",
+        "accessConfigs": [
+          {
+            "natIP": "34.93.112.44"
+          }
+        ]
+      }
+    ],
+    "labels": {
+      "owner": "data-eng",
+      "env": "production"
+    }
+  }
+]

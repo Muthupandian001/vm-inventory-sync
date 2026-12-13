@@ -1,0 +1,68 @@
+[
+  {
+    "InstanceId": "i-0a1b2c3d4e5f00101",
+    "InstanceType": "t3.large",
+    "State": {
+      "Name": "running"
+    },
+    "Placement": {
+      "AvailabilityZone": "ap-south-1a"
+    },
+    "PrivateIpAddress": "10.10.1.15",
+    "PublicIpAddress": "13.232.45.10",
+    "PlatformDetails": "Ubuntu 22.04 LTS",
+    "CpuOptions": {
+      "CoreCount": 2,
+      "ThreadsPerCore": 1
+    },
+    "MemoryMb": 8192,
+    "DiskGb": 100,
+    "Tags": [
+      {
+        "Key": "Name",
+        "Value": "aws-prod-api-01"
+      },
+      {
+        "Key": "Owner",
+        "Value": "platform-team"
+      },
+      {
+        "Key": "Environment",
+        "Value": "production"
+      }
+    ]
+  },
+  {
+    "InstanceId": "i-0a1b2c3d4e5f00102",
+    "InstanceType": "t3.medium",
+    "State": {
+      "Name": "stopped"
+    },
+    "Placement": {
+      "AvailabilityZone": "ap-south-1b"
+    },
+    "PrivateIpAddress": "10.10.2.24",
+    "PublicIpAddress": null,
+    "PlatformDetails": "Amazon Linux 2023",
+    "CpuOptions": {
+      "CoreCount": 2,
+      "ThreadsPerCore": 1
+    },
+    "MemoryMb": 4096,
+    "DiskGb": 50,
+    "Tags": [
+      {
+        "Key": "Name",
+        "Value": "aws-staging-worker-01"
+      },
+      {
+        "Key": "Owner",
+        "Value": "backend-squad"
+      },
+      {
+        "Key": "Environment",
+        "Value": "staging"
+      }
+    ]
+  }
+]

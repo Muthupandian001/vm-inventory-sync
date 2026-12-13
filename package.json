@@ -1,0 +1,34 @@
+{
+  "name": "vm-inventory-sync",
+  "version": "1.0.0",
+  "description": "Multi-platform VM Inventory Management Tool syncing AWS, Azure, GCP, Proxmox, and VMware into NetBox with drift & orphan detection.",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "sync:once": "tsx src/cli/sync-once.ts",
+    "demo:drift": "tsx src/cli/simulate-drift.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "vm:list": "tsx src/cli/list-vms.ts",
+    "vm:delete": "tsx src/cli/delete-vm.ts",
+    "vm:delete-all": "tsx src/cli/delete-all-vms.ts"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "bullmq": "^5.34.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.2",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^10.6.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

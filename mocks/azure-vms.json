@@ -1,0 +1,19 @@
+[
+  {
+    "id": "/subscriptions/sub-123/resourceGroups/rg-prod/providers/Microsoft.Compute/virtualMachines/az-prod-db-01",
+    "name": "az-prod-db-01",
+    "location": "centralindia",
+    "powerState": "VM running",
+    "osName": "Red Hat Enterprise Linux 9.2",
+    "vcpus": 4,
+    "memoryMb": 16384,
+    "diskGb": 250,
+    "privateIp": "10.20.4.12",
+    "publicIp": "20.204.88.19",
+    "tags": {
+      "owner": "dba-team",
+      "env": "production",
+      "tier": "database"
+    }
+  }
+]

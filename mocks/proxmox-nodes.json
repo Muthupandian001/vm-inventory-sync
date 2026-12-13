@@ -1,0 +1,17 @@
+[
+  {
+    "vmid": 101,
+    "name": "pve-k8s-master-01",
+    "node": "pve-cluster-node1",
+    "status": "running",
+    "cpus": 4,
+    "maxmem": 8589934592,
+    "maxdisk": 107374182400,
+    "ostype": "Ubuntu 24.04 LTS",
+    "ips": [
+      "192.168.50.101"
+    ],
+    "tags": "k8s;control-plane;on-prem",
+    "owner": "infra-ops"
+  }
+]

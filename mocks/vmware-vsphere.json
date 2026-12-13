@@ -1,0 +1,25 @@
+[
+  {
+    "vm": "vm-4091",
+    "name": "esxi-erp-app-01",
+    "cluster": "dc1-prod-cluster",
+    "power_state": "POWERED_ON",
+    "cpu": {
+      "count": 4
+    },
+    "memory": {
+      "size_MiB": 16384
+    },
+    "disk_gb": 200,
+    "guest_OS": "Windows Server 2022",
+    "ips": [
+      "172.16.10.45"
+    ],
+    "owner": "enterprise-apps",
+    "tags": [
+      "erp",
+      "windows",
+      "critical"
+    ]
+  }
+]
