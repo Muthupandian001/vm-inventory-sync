@@ -154,10 +154,3 @@ npm run vm:list
 npm run vm:delete -- <vmId>
 npm run vm:delete-all -- --confirm
 ```
-
----
-
-## Notes & Future Enhancements
-- **Live Connectors:** Swap simulated platform collectors in `src/collectors/` with live cloud/hypervisor SDKs or APIs as needed.
-- **NetBox IPAM:** Extend NetBox writes from metadata comments to dedicated `virtualization/interfaces` and `ipam/ip-addresses` objects for full IPAM modeling.
-- **Webhook Integrations:** Connect `WEBHOOK_ALERT_URL` to Slack, Microsoft Teams, or PagerDuty alongside SMTP notifications.
