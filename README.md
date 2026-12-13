@@ -169,3 +169,42 @@ npm run demo:drift
 * **Live Connectors:** Replace simulated platform collectors with live cloud/hypervisor SDKs or APIs as needed.
 * **NetBox IPAM:** Extend NetBox writes from metadata comments to dedicated `virtualization/interfaces` and `ipam/ip-addresses` objects if required.
 * **Automated Tests:** Add unit tests covering `computeDiffs`, idempotent creation/updates, and platform-scoped orphan detection.
+
+
+---
+
+## Architecture diagram
+
+flowchart LR
+    subgraph Sources["1. VM Discovery Layer (Pluggable Collectors)"]
+        direction TB
+        AWS["AWS Collector\n(Mock / SDK)"]
+        AZ["Azure Collector\n(Mock / SDK)"]
+        GCP["GCP Collector\n(Mock / SDK)"]
+        PVE["Proxmox / VMware\nCollectors"]
+    end
+
+    subgraph Core["2. Sync & Reconciliation Service (Node.js / TypeScript)"]
+        direction TB
+        NORM["VM Normalizer\n(Canonical NormalizedVM Schema)"]
+        ENGINE["SyncEngine\n- Idempotent Create/Update\n- Field-Level Drift Diff\n- Orphan Decommissioning"]
+        ALERT["AlertService + EmailAlerter\n([INFO] / [DRIFT] / [CRITICAL])"]
+        CLI["CLI & Admin Commands\n(sync-once, simulate-drift,\nvm:list, vm:delete, vm:delete-all)"]
+    end
+
+    subgraph Infra["3. Local Infrastructure (Docker Compose)"]
+        direction TB
+        NB["NetBox 4.7.7\n(REST API + Web UI :8000)"]
+        PG[("PostgreSQL\n(Inventory State)")]
+        RD[("Redis\n(Cache / Queue)")]
+        MP["Mailpit\n(SMTP :1025 / Web UI :8025)"]
+    end
+
+    AWS & AZ & GCP & PVE --> NORM
+    CLI --> ENGINE
+    NORM --> ENGINE
+    ENGINE <-->|"GET / POST / PATCH / DELETE\n/api/virtualization/..."| NB
+    NB <--> PG
+    NB <--> RD
+    ENGINE --> ALERT
+    ALERT -->|"SMTP (Nodemailer)"| MP
