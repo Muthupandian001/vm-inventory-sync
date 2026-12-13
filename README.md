@@ -1,179 +1,23 @@
 # Multi-Platform VM Inventory Management & NetBox Sync (`vm-inventory-sync`)
 
-An automated, idempotent virtual machine discovery, reconciliation, drift-detection, and alerting service built with **TypeScript** and **Node.js**, using **NetBox** as the Single Source of Truth (SSoT).
+An automated, idempotent virtual machine discovery, reconciliation, drift-detection, and alerting service built with **TypeScript** and **Node.js**, using **NetBox 4.7.7** as the Single Source of Truth (SSoT).
 
 ---
 
 ## Overview
 
-`vm-inventory-sync` collects VM inventory data across supported infrastructure platforms, normalizes records into a canonical structure, and reconciles them against NetBox via its REST API. It tracks configuration drift at the field level, transitions disappeared VMs to a `decommissioning` state instead of deleting them outright, and dispatches structured HTML and plain-text alerts through `nodemailer` to a local SMTP/Mailpit instance.
+`vm-inventory-sync` collects VM inventory data across supported infrastructure platforms, normalizes records into a canonical schema, and reconciles them against NetBox via its REST API. It tracks configuration drift at the field level, transitions disappeared VMs to a `decommissioning` state instead of deleting them outright, and dispatches structured HTML and plain-text alerts through `nodemailer` to a local SMTP/Mailpit instance.
 
 ### Key Capabilities
-* **Canonical VM Normalization:** Standardizes hostname, platform, external ID, power state, vCPUs, memory, disk, OS, owner, IP addresses, and cluster/region metadata.
-* **Idempotent Reconciliation:** Creates missing VMs, updates changed attributes, and leaves unchanged VMs untouched across repeated sync runs.
-* **Drift & Orphan Management:** Computes field-level diffs (`powerState`, `vcpus`, `memoryMb`, `diskGb`, `os`, `owner`, `ips`, `clusterRegion`) and marks unreferenced managed VMs as `decommissioning` within the active platform scope.
-* **Structured Email Alerting:** Sends summary metrics and drift/orphan tables via SMTP (`nodemailer`) to Mailpit, supporting severity levels (`[INFO]`, `[DRIFT]`, `[CRITICAL]`) and environment toggles (`ALERTS_ENABLED`, `ALERT_ON_NO_CHANGE`).
+- **Canonical VM Normalization:** Standardizes hostname, platform, external ID, power state, vCPUs, memory, disk, OS, owner, IP addresses, and cluster/region metadata into a single `NormalizedVM` contract.
+- **Idempotent Reconciliation:** Creates missing VMs, updates changed attributes, and leaves unchanged VMs untouched across repeated sync runs (`0` writes on steady state).
+- **Drift & Orphan Management:** Computes field-level diffs (`powerState`, `vcpus`, `memoryMb`, `diskGb`, `os`, `owner`, `ips`, `clusterRegion`) and marks unreferenced managed VMs as `decommissioning` within the active platform scope.
+- **Structured Email Alerting:** Sends summary metrics and drift/orphan HTML tables via SMTP (`nodemailer`) to Mailpit, supporting severity levels (`[INFO]`, `[DRIFT]`, `[CRITICAL]`) and environment toggles (`ALERTS_ENABLED`, `ALERT_ON_NO_CHANGE`).
+- **NetBox Inventory CLI Utilities:** Built-in scripts (`vm:list`, `vm:delete`, `vm:delete-all`) to inspect and clean up managed VMs safely via the NetBox REST API.
 
 ---
 
-## Architecture
-
-```text
-+-------------------------------------------------------------------+
-|                   Multi-Platform VM Sources                       |
-|   [ AWS EC2 ]   [ Azure VMs ]   [ GCP ]   [ Proxmox ]   [ VMware ]|
-+---------------------------------+---------------------------------+
-                                  |
-                                  v
-+-------------------------------------------------------------------+
-|               Discovery & Normalization Layer                     |
-|  - Gathers raw VM records from target platforms                   |
-|  - Normalizes fields into NormalizedVM records                    |
-+---------------------------------+---------------------------------+
-                                  |
-                                  v
-+---------------------------------+---------------------------------+
-|               Idempotent Sync & Drift Engine                      |
-|  - Fetches existing managed VMs from NetBox REST API              |
-|  - Creates new VMs / updates drifted fields                       |
-|  - Marks missing VMs as `decommissioning` (orphan handling)       |
-+----------------+---------------------------------+----------------+
-                 |                                 |
-                 v                                 v
-+---------------------------------+   +-----------------------------+
-|     NetBox 4.7.7 (SSoT)         |   |      Alerting Pipeline      |
-|  - Virtual Machines & Clusters  |   |  - AlertService             |
-|  - Backed by PostgreSQL & Redis |   |  - HTML Table + Plain Text  |
-|  - Inspected via Adminer        |   |  - Nodemailer -> Mailpit    |
-+---------------------------------+   +-----------------------------+
-```
-
----
-
-## Local Infrastructure & Ports
-
-The Docker Compose stack orchestrates the backing services needed for local development and testing:
-
-| Service | Local Address / URL | Role |
-| :--- | :--- | :--- |
-| **NetBox** | `http://localhost:8000` | CMDB / Single Source of Truth and REST API |
-| **PostgreSQL** | Internal Docker network | Primary database for NetBox |
-| **Redis** | Internal Docker network | Caching and background task broker for NetBox |
-| **Adminer** | `http://localhost:8081` | Web UI for inspecting database tables |
-| **Mailpit Web UI** | `http://localhost:8025` | Web inbox for inspecting HTML & text alert emails |
-| **Mailpit SMTP** | `localhost:1025` | Local SMTP server for `nodemailer` |
-
----
-
-## Project Structure
-
-```text
-vm-inventory-sync/
-├── src/
-│   ├── alerts/
-│   │   ├── alert.service.ts     # Centralized alert recording & notification dispatch
-│   │   └── email.alerter.ts     # Nodemailer HTML table & plain-text email sender
-│   ├── cli/
-│   │   └── sync-once.ts         # CLI entry point for one-off sync runs
-│   ├── sync/
-│   │   ├── netbox.client.ts     # NetBox REST API client
-│   │   └── sync.engine.ts       # Reconciliation, diff calculation & orphan logic
-│   └── types/
-│       └── vm.types.ts          # NormalizedVM, DriftEvent, FieldDiff & SyncSummary types
-├── .env                         # Local runtime & alerting configuration
-├── docker-compose.yml           # Infrastructure stack definition
-├── package.json                 # Scripts and dependencies
-└── README.md
-```
-
----
-
-## Setup & Configuration
-
-### 1. Start the Docker Stack
-From the project root (`~/Muthu/own/task/vm-inventory-sync`):
-
-```bash
-docker compose up -d
-```
-
-Check container status:
-
-```bash
-docker compose ps
-```
-
-### 2. Configure a NetBox API Token
-1. Open NetBox at `http://localhost:8000` and sign in.
-2. Create an API token with read/write permissions for virtualization objects.
-3. Copy the token into your `.env` file.
-
-### 3. Configure `.env`
-Add or verify the following variables in `.env`:
-
-```env
-# NetBox API
-NETBOX_URL=http://localhost:8000
-NETBOX_API_TOKEN=your_netbox_api_token
-
-# SMTP / Mailpit
-SMTP_HOST=localhost
-SMTP_PORT=1025
-ALERT_FROM="VM Inventory Sync <vm-sync@localhost>"
-ALERT_TO="infra-alerts@localhost"
-
-# Alerting Behavior
-ALERTS_ENABLED=true
-ALERT_ON_NO_CHANGE=false
-```
-
-### 4. Install Dependencies
-```bash
-npm install
-```
-
----
-
-## Running & Testing Workflows
-
-### Start Scheduled Sync / Worker Mode
-```bash
-npm run dev
-```
-
-### Run a One-Off Sync (Idempotency & No-Change Check)
-```bash
-npm run sync:once
-```
-* On the first run against a fresh NetBox instance, missing VMs are created.
-* On subsequent runs with matching state, `Created=0`, `Updated=0`, and `Orphaned=0`.
-* No email is sent on a clean no-change run unless `ALERT_ON_NO_CHANGE=true` is set in `.env` (which sends an `[INFO]` summary email).
-
-### Simulate Drift & Orphan Decommissioning
-```bash
-npm run demo:drift
-```
-* Updates drifted VM fields in NetBox and records field diffs (`previous => current`).
-* Transitions missing VMs to `decommissioning`.
-* Sends a `[DRIFT]` email containing summary metrics and a drift/orphan HTML table to Mailpit (`http://localhost:8025`).
-
-### Test Failure Alerting
-1. Set an invalid value for `NETBOX_API_TOKEN` in `.env`.
-2. Run `npm run sync:once`.
-3. Open Mailpit (`http://localhost:8025`) to verify the `[CRITICAL]` alert email with `Status: FAILED` and the error output.
-4. Restore the valid `NETBOX_API_TOKEN` in `.env`.
-
----
-
-## Notes & Next Steps
-* **Live Connectors:** Replace simulated platform collectors with live cloud/hypervisor SDKs or APIs as needed.
-* **NetBox IPAM:** Extend NetBox writes from metadata comments to dedicated `virtualization/interfaces` and `ipam/ip-addresses` objects if required.
-* **Automated Tests:** Add unit tests covering `computeDiffs`, idempotent creation/updates, and platform-scoped orphan detection.
-
-
----
-
-## Architecture diagram
+## Architecture Diagram
 
 ```mermaid
 flowchart LR
@@ -210,3 +54,110 @@ flowchart LR
     ENGINE --> ALERT
     ALERT -->|"SMTP (Nodemailer)"| MP
 ```
+
+---
+
+## Tech Stack & Architectural Rationale
+
+| Component | Version / Release | Why We Used It |
+| :--- | :--- | :--- |
+| **Node.js** | v20+ (LTS) | Fast, event-driven runtime well-suited for asynchronous REST calls and CLI/worker orchestration. |
+| **TypeScript** | Strict typing (`tsx` runner) | Enforces compile-time contracts across `NormalizedVM`, field-level diffs, and NetBox API payloads. |
+| **NetBox** | 4.7.7 | Acts as the Single Source of Truth (SSoT) CMDB with a structured virtualization data model, Web UI, and REST API. |
+| **PostgreSQL** | Containerized (Docker) | Persistent relational backing store for NetBox's inventory and configuration state. |
+| **Redis** | Containerized (Docker) | Supports NetBox caching, background task brokering, and local queue/state dependencies. |
+| **Mailpit** | Containerized local SMTP | Captures outgoing `[INFO]`, `[DRIFT]`, and `[CRITICAL]` HTML/text emails locally without risking external delivery. |
+| **Adminer** | Containerized Web UI | Provides lightweight browser-based PostgreSQL inspection during local development and debugging. |
+| **Docker Compose** | v2+ / v5+ | Spins up the entire local backing stack reproducibly with a single command. |
+| **`node:test` + `tsx`** | Built-in Node test runner | Executes fast, zero-bloat deterministic unit and alert tests (`9/9` passing). |
+
+### Prototype Scope: Why Docker Compose & Mock Data?
+Because this submission is a **prototype** built to demonstrate reconciliation, drift detection, non-destructive orphan handling, and alert workflows reliably, using **Docker Compose** with **mock VM data** is an intentional design choice:
+- **Reproducible, self-contained setup:** Any reviewer can launch NetBox 4.7.7 and Mailpit locally without provisioning cloud accounts, configuring IAM credentials, or incurring cloud costs.
+- **Deterministic demos & testing:** Simulated collectors allow on-demand reproduction of initial sync, steady-state idempotency, field-level drift, orphan `decommissioning`, and `[CRITICAL]` failure alerts.
+- **Seamless path to production SDKs:** Because discovery sits behind pluggable collectors (`src/collectors/`) feeding a canonical `NormalizedVM` schema, replacing mock collectors with live AWS, Azure, GCP, Proxmox, or VMware SDKs requires zero changes to `SyncEngine` or NetBox reconciliation logic.
+
+---
+
+## Local Infrastructure & Ports
+
+| Service | Local Address / URL | Role |
+| :--- | :--- | :--- |
+| **NetBox** | `http://localhost:8000` | CMDB / Single Source of Truth and REST API |
+| **Mailpit Web UI** | `http://localhost:8025` | Web inbox for inspecting HTML & text alert emails |
+| **Mailpit SMTP** | `localhost:1025` | Local SMTP server for `nodemailer` |
+| **Adminer** | `http://localhost:8081` | Web UI for inspecting PostgreSQL database tables |
+| **PostgreSQL** | Internal Docker network | Primary database for NetBox |
+| **Redis** | Internal Docker network | Caching and background task broker for NetBox |
+
+---
+
+## Project Structure
+
+```text
+vm-inventory-sync/
+├── src/
+│   ├── alerts/
+│   │   ├── alert.service.ts      # Centralized alert recording & notification dispatch
+│   │   └── email.alerter.ts      # Nodemailer HTML table & plain-text email sender
+│   ├── cli/
+│   │   ├── sync-once.ts          # CLI entry point for one-off sync runs
+│   │   ├── simulate-drift.ts     # Drift & orphan simulation runner
+│   │   ├── list-vms.ts           # List managed VMs from NetBox
+│   │   ├── delete-vm.ts          # Delete a single NetBox VM by ID
+│   │   └── delete-all-vms.ts     # Bulk delete managed NetBox VMs (--confirm)
+│   ├── collectors/               # Pluggable platform collectors (AWS, Azure, GCP, Proxmox, VMware)
+│   ├── config/                   # Typed environment configuration loader
+│   ├── normalizer/               # Canonical NormalizedVM mapping
+│   ├── queue/                    # Queue / worker orchestration
+│   ├── sync/
+│   │   ├── netbox.client.ts      # NetBox REST API client (CRUD + bulk operations)
+│   │   └── sync.engine.ts        # Idempotent reconciliation, diffing & orphan logic
+│   ├── types/
+│   │   └── vm.types.ts           # NormalizedVM, DriftEvent, FieldDiff & SyncSummary types
+│   └── index.ts                  # Scheduled worker / service entry point
+├── tests/
+│   ├── 01-sync-engine.test.ts    # Unit tests for SyncEngine reconciliation, diffs & orphans
+│   └── 02-email-alerter.test.ts  # Unit tests for alert severity, formatting & toggles
+├── .env.example                  # Documented environment variable template
+├── docker-compose.yml            # Local infrastructure stack definition
+├── package.json                  # Scripts and dependencies
+├── SETUP.md                      # Detailed deployment & setup guide
+├── DEMO.md                       # Step-by-step live demo walkthrough
+└── README.md
+```
+
+---
+
+## Quick Start & Documentation
+
+For full step-by-step installation, token generation, and demonstration scripts, refer to:
+- **[`SETUP.md`](./SETUP.md)** — Complete deployment, Docker Compose, `.env` configuration, and CLI reference.
+- **[`DEMO.md`](./DEMO.md)** — Guided live demo script covering idempotency, drift detection, Mailpit alerts, and cleanup.
+
+### Quick Commands
+```bash
+# 1. Start local infrastructure (NetBox, PostgreSQL, Redis, Adminer, Mailpit)
+docker compose up -d
+
+# 2. Install dependencies & configure environment
+npm install
+cp .env.example .env   # Add your NETBOX_TOKEN
+
+# 3. Run automated unit & alert tests (9/9 passing)
+npm test
+
+# 4. Run sync, drift demo, and inventory admin utilities
+npm run sync:once
+npm run demo:drift
+npm run vm:list
+npm run vm:delete -- <vmId>
+npm run vm:delete-all -- --confirm
+```
+
+---
+
+## Notes & Future Enhancements
+- **Live Connectors:** Swap simulated platform collectors in `src/collectors/` with live cloud/hypervisor SDKs or APIs as needed.
+- **NetBox IPAM:** Extend NetBox writes from metadata comments to dedicated `virtualization/interfaces` and `ipam/ip-addresses` objects for full IPAM modeling.
+- **Webhook Integrations:** Connect `WEBHOOK_ALERT_URL` to Slack, Microsoft Teams, or PagerDuty alongside SMTP notifications.
