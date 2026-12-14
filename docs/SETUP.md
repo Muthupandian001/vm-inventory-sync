@@ -31,6 +31,7 @@ Start NetBox 4.7.7, PostgreSQL, Redis, Adminer, and Mailpit in detached mode:
 ```bash
 docker compose up -d
 ```
+> **Note:** On first boot (or after recreating containers), NetBox runs initial Django/PostgreSQL migrations and takes **30–90 seconds** before `http://localhost:8000` starts accepting connections. Wait until `docker compose ps` shows `netbox` as healthy (or `curl -I http://localhost:8000` responds) before generating an API token or running `npm run sync:once`.
 
 Verify all containers are running and healthy:
 

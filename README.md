@@ -137,7 +137,7 @@ For full step-by-step installation, token generation, and demonstration scripts,
 
 ### Quick Commands
 ```bash
-# 1. Start local infrastructure (NetBox, PostgreSQL, Redis, Adminer, Mailpit)
+# 1. Start local infrastructure (NetBox takes ~30–90s on first boot to run DB migrations)
 docker compose up -d
 
 # 2. Install dependencies & configure environment
